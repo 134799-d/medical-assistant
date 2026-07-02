@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🏥 内科全科助手</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f0f4f8;
+  padding: 12px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+/* ===== 密码锁屏 ===== */
+#lockScreen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 80vh;
+  text-align: center;
+}
+#lockScreen .lock-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+#lockScreen h2 {
+  font-size: 20px;
+  color: #2d3748;
+  margin-bottom: 8px;
+}
+#lockScreen p {
+  font-size: 13px;
+  color: #718096;
+  margin-bottom: 20px;
+}
+#lockInput {
+  padding: 12px 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 16px;
+  width: 220px;
+  text-align: center;
+  outline: none;
+  transition: border 0.15s;
+}
+#lockInput:focus { border-color: #3182ce; }
+#lockBtn {
+  margin-top: 12px;
+  padding: 10px 32px;
+  background: #3182ce;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#lockBtn:active { background: #2c5282; }
+#lockErr {
+  color: #e53e3e;
+  font-size: 13px;
+  margin-top: 10px;
+  display: none;
+}
+#lockScreen.hidden { display: none; }
+
+/* ===== 主界面（默认隐藏） ===== */
+#mainApp.hidden { display: none; }
+
+.header {
+  text-align: center;
+  padding: 16px 0 8px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a365d;
+}
+.header small {
+  font-size: 13px;
+  font-weight: 400;
+  color: #4a5568;
+  display: block;
+  margin-top: 2px;
+}
+.btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.mode-btn {
+  padding: 10px 16px;
+  border: 2px solid #cbd5e0;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2d3748;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex: 1 0 calc(50% - 4px);
+  min-width: 0;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.mode-btn.active {
+  border-color: #3182ce;
+  background: #ebf8ff;
+  color: #2b6cb0;
+  box-shadow: 0 0 0 3px rgba(49,130,206,0.15);
+}
+.mode-btn:active { transform: scale(0.97); }
+.mode-hint {
+  font-size: 12px;
+  color: #718096;
+  margin: 4px 0 8px;
+  padding: 6px 10px;
+  background: #edf2f7;
+  border-radius: 6px;
+  line-height: 1.5;
+}
+textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  font-family: inherit;
+  resize: vertical;
+  transition: border 0.15s;
+  background: #fff;
+}
+textarea:focus { outline: none; border-color: #3182ce; }
+textarea::placeholder { color: #a0aec0; }
+.send-btn {
+  width: 100%;
+  padding: 14px;
+  margin: 10px 0;
+  background: #3182ce;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.send-btn:active { background: #2c5282; transform: scale(0.98); }
+.send-btn:disabled {
+  background: #a0aec0;
+  cursor: not-allowed;
+  transform: none;
+}
+.result-box {
+  display: none;
+  margin-top: 12px;
+  background: #fff;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 14px;
+  line-height: 1.7;
+  min-height: 60px;
+  position: relative;
+}
+.result-box.show { display: block; }
+.result-box.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #718096;
+  font-size: 15px;
+}
+.spinner {
+  width: 18px; height: 18px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #3182ce;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.copy-btn {
+  display: none;
+  margin-top: 8px;
+  padding: 8px 20px;
+  background: #48bb78;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.copy-btn:active { background: #38a169; }
+.copy-btn.show { display: inline-block; }
+.err-msg {
+  color: #e53e3e;
+  font-size: 13px;
+  margin-top: 6px;
+  display: none;
+}
+.footer {
+  text-align: center;
+  font-size: 11px;
+  color: #a0aec0;
+  margin-top: 16px;
+  padding: 8px 0;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 密码锁屏 ===== -->
+<div id="lockScreen">
+  <div class="lock-icon">🔒</div>
+  <h2>内科全科助手</h2>
+  <p>请输入访问密码</p>
+  <input type="password" id="lockInput" placeholder="输入密码" autocomplete="off">
+  <button id="lockBtn">解锁</button>
+  <div id="lockErr"></div>
+</div>
+
+<!-- ===== 主应用 ===== -->
+<div id="mainApp" class="hidden">
+
+<div class="header">
+  🏥 内科全科助手
+  <small>点功能 → 粘贴/输入 → 发送 → 复制结果</small>
+</div>
+
+<div class="btn-group" id="modeBtns">
+  <button class="mode-btn active" data-mode="course">📋 写病程记录</button>
+  <button class="mode-btn" data-mode="analysis">🔬 分析检查结果</button>
+  <button class="mode-btn" data-mode="consent">📝 知情同意书</button>
+  <button class="mode-btn" data-mode="insurance">💰 医保用药审核</button>
+  <button class="mode-btn" data-mode="admission">🏨 入出院记录</button>
+  <button class="mode-btn" data-mode="critical">🚨 危急值处理</button>
+  <button class="mode-btn" data-mode="death">⚰️ 死亡记录/讨论</button>
+  <button class="mode-btn" data-mode="tcm">🌿 中医病历框架</button>
+</div>
+
+<div class="mode-hint" id="modeHint">📋 粘贴患者病情变化，生成今日病程记录。</div>
+
+<textarea id="inputArea" placeholder="在这里粘贴病历信息，或直接打字描述...&#10;&#10;例如：&#10;3床 李建国 男 68岁 心衰入院 BNP 2800 EF35% 呋塞米20mg bid 螺内酯20mg qd 今日BNP 1800 血钾3.2"></textarea>
+
+<button class="send-btn" id="sendBtn">🚀 发送给助手</button>
+
+<div class="result-box" id="resultBox">
+  <div class="spinner"></div>
+  正在处理...
+</div>
+
+<div class="err-msg" id="errMsg"></div>
+
+<button class="copy-btn" id="copyBtn">📋 复制结果</button>
+
+<div class="footer">数据仅用于当前请求 · 不保存不缓存</div>
+
+<script>
+const ACCESS_PASSWORD = '18999';
+
+// 密码验证
+document.getElementById('lockBtn').addEventListener('click', unlock);
+document.getElementById('lockInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') unlock();
+});
+
+function unlock() {
+  const input = document.getElementById('lockInput');
+  const err = document.getElementById('lockErr');
+  if (input.value === ACCESS_PASSWORD) {
+    document.getElementById('lockScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    err.style.display = 'none';
+    input.value = '';
+  } else {
+    err.textContent = '❌ 密码错误，请重试';
+    err.style.display = 'block';
+    input.value = '';
+    input.focus();
+  }
+}
+
+const MODE_HINTS = {
+  course: '📋 粘贴患者病情变化，生成今日病程记录。',
+  analysis: '🔬 粘贴检查检验结果，给出临床分析及建议。',
+  consent: '📝 输入手术/操作名称及患者情况，生成知情同意书模板。',
+  insurance: '💰 粘贴用药方案，审核医保合规性及替代建议。',
+  admission: '🏨 粘贴入院/出院关键信息，生成记录草稿。',
+  critical: '🚨 粘贴危急值数据，生成处理记录模板。',
+  death: '⚰️ 提供患者死亡相关信息，生成死亡记录及死亡讨论稿。',
+  tcm: '🌿 输入四诊信息（望闻问切），生成中医病历框架。'
+};
+
+const MODE_PROMPTS = {
+  course: '你是一个内科全科医生助手。根据以下病情信息，写一份今日病程记录。要求：按SOAP格式（主观、客观、评估、计划），专业、简洁、符合病历规范。不要写患者姓名以外的多余信息。\n\n病情信息：',
+  analysis: '你是一个内科全科医生助手。根据以下检查检验结果，给出临床分析。要求：指出异常指标及其临床意义、可能的诊断方向、下一步建议。专业但通俗易懂。\n\n检查结果：',
+  consent: '你是一个内科全科医生助手。根据以下信息，生成一份规范的知情同意书模板。要求：包含手术/操作名称、目的、风险、替代方案、患者声明等要素。留空患者和医生签名位置。\n\n信息：',
+  insurance: '你是一个内科全科医生助手。根据以下用药方案，审核医保合规性。要求：指出是否符合国家医保用药标准、是否存在超说明书用药、给出合规替代建议。\n\n用药方案：',
+  admission: '你是一个内科全科医生助手。根据以下信息，生成入院记录或出院记录草稿。要求：包含主诉、现病史、既往史、体格检查、辅助检查、诊断、治疗计划等。\n\n信息：',
+  critical: '你是一个内科全科医生助手。根据以下危急值数据，生成规范处理记录。要求：包含危急值项目及数值、临床意义、已采取处理措施、后续观察计划。\n\n危急值信息：',
+  death: '你是一个内科全科医生助手。根据以下死亡相关信息，生成死亡记录及死亡病例讨论稿。要求：死亡记录包含死亡时间、死亡诊断、抢救经过；讨论稿包含病情回顾、死亡原因分析、经验总结。\n\n信息：',
+  tcm: '你是一个中医内科医生助手。根据以下四诊信息，生成中医病历框架。要求：包含主诉、望闻问切、辨证分析、治法、方药。符合中医病历规范。\n\n四诊信息：'
+};
+
+const BTN_LIST = document.querySelectorAll('.mode-btn');
+const MODE_HINT = document.getElementById('modeHint');
+const INPUT = document.getElementById('inputArea');
+const SEND_BTN = document.getElementById('sendBtn');
+const RESULT = document.getElementById('resultBox');
+const ERR_MSG = document.getElementById('errMsg');
+const COPY_BTN = document.getElementById('copyBtn');
+
+let currentMode = 'course';
+
+// 切换模式
+BTN_LIST.forEach(btn => {
+  btn.addEventListener('click', () => {
+    BTN_LIST.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+    MODE_HINT.textContent = MODE_HINTS[currentMode];
+    // 清上次结果
+    RESULT.classList.remove('show', 'loading');
+    RESULT.textContent = '';
+    ERR_MSG.style.display = 'none';
+    COPY_BTN.classList.remove('show');
+  });
+});
+
+// 发送
+SEND_BTN.addEventListener('click', async () => {
+  const text = INPUT.value.trim();
+  if (!text) {
+    ERR_MSG.textContent = '⚠️ 请先在输入框中粘贴或输入内容';
+    ERR_MSG.style.display = 'block';
+    return;
+  }
+  ERR_MSG.style.display = 'none';
+  COPY_BTN.classList.remove('show');
+  
+  // 显示加载
+  RESULT.classList.add('show', 'loading');
+  RESULT.innerHTML = '<div class="spinner"></div> 正在处理...';
+  SEND_BTN.disabled = true;
+  SEND_BTN.textContent = '⏳ 处理中';
+
+  try {
+    // 构建请求数据
+    const promptPrefix = MODE_PROMPTS[currentMode];
+    const fullPrompt = promptPrefix + '\n\n' + text;
+
+    const response = await fetch('http://192.168.3.9:18999/api/medical', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        password: '18999',
+        mode: currentMode,
+        content: text
+      })
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || `HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    const reply = data.reply || '（无返回结果）';
+
+    RESULT.classList.remove('loading');
+    RESULT.textContent = reply;
+    COPY_BTN.classList.add('show');
+    
+  } catch (err) {
+    RESULT.classList.remove('loading');
+    RESULT.textContent = '';
+    ERR_MSG.textContent = '❌ 请求失败：' + err.message + '\n\n请检查：\n1. 内网电脑能否访问 192.168.3.9\n2. 密码是否正确\n3. 服务是否在运行';
+    ERR_MSG.style.display = 'block';
+  } finally {
+    SEND_BTN.disabled = false;
+    SEND_BTN.textContent = '🚀 发送给助手';
+  }
+});
+
+// 复制
+COPY_BTN.addEventListener('click', () => {
+  const text = RESULT.textContent;
+  if (!text) return;
+  
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      COPY_BTN.textContent = '✅ 已复制';
+      setTimeout(() => { COPY_BTN.textContent = '📋 复制结果'; }, 1500);
+    }).catch(() => {
+      fallbackCopy(text);
+    });
+  } else {
+    fallbackCopy(text);
+  }
+});
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    COPY_BTN.textContent = '✅ 已复制';
+    setTimeout(() => { COPY_BTN.textContent = '📋 复制结果'; }, 1500);
+  } catch (e) {
+    ERR_MSG.textContent = '复制失败，请手动选中文本复制';
+    ERR_MSG.style.display = 'block';
+  }
+  document.body.removeChild(ta);
+}
+</script>
+</body>
+</html>
